@@ -171,6 +171,7 @@ ASTNode * parseProg(){
     }else{
     prog->childs[0] = parseId();
     }
+    skipToken();
     if(checkToken(TOKEN_SYMBOL, ";")){
         movePeeker();
     }else{
@@ -201,7 +202,7 @@ ASTNode * parseBlock(){
     if(!checkToken(TOKEN_KEYWORD, "begin")){
         fprintf(fo ,"need keyword \"begin\" at the beginning of a body\n");
         block->tok = wrapParserErrorToken();
-        return block;
+        // return block;
     }
     block->childs[3] = parseBody();
 
@@ -374,7 +375,7 @@ ASTNode * parseProc(){
 ASTNode * parseBody(){
     ASTNode * body = (ASTNode*)arenaMalloc(sizeof(ASTNode));
     skipToken();
-    fprintf(fo, "debug here");
+    fprintf(fo, "debug here\n\n\n\n");
     return NULL; //TODO: debug here , implement printAST fisrt!!!!
 
     return body;
@@ -405,16 +406,23 @@ ASTNode * parseInteger(){
     }
     Integer->tok = peeker[peekercnt];
     Integer->tok.type = TERMINAL;
+    movePeeker();
 
     return Integer; 
 }
 
 void printASTtree(ASTNode * node){
-    if(node->tok.type == TERMINAL || node->tok.type == TOKEN_PARSER_ERROR || node->tok.type == TOKEN_PARSER_WARN){
+    if(node->tok.type == TOKEN_PARSER_ERROR){
         return;
     }
+    if(node->tok.type == TERMINAL){
     fprintf(fo, node->tok.data);
+    fprintf(fo, "\n");
+    }
     for(int i = 0; i < 4; i++){
+        if(node->childs[i] != NULL){
         printASTtree(node->childs[i]);
+        }
     }
 }
+ 
