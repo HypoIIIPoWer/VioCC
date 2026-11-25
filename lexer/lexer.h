@@ -6,18 +6,15 @@
 
 
 typedef enum{
-    TOKEN_PARSER_ERROR = -3,
-    TOKEN_PARSER_WARN = -2,
     TOKEN_ERROR = -1,
-    TOKEN_FILE_END = 0,
+    DEFAULT = 0,
+    TOKEN_FILE_END,
     TOKEN_SKIP,
     TOKEN_KEYWORD,
     TOKEN_SYMBOL,
     TOKEN_ID,
     TOKEN_DIGITAL,
     NEED_PAGE,
-    TERMINAL,
-    NOT_A_TERMINAL
 } Token_Type;
 
 typedef struct{

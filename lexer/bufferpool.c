@@ -5,6 +5,12 @@ FILE * fo = NULL;
 char * buf = NULL;
 char pcnt = 1;
 
+
+void panic(){
+    printf("exit in panic!!!\n");
+    exit(1);
+}
+
 bool new_buf(){
     buf = (char*)malloc(sizeof(char) * PAGE_SIZE * PAGE_NUM + 1);
     if(buf == NULL){

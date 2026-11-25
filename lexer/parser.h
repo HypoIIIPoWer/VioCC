@@ -8,6 +8,16 @@ typedef struct chunk chunk;
 typedef struct ASTNode ASTNode;
 typedef struct Arena Arena;
 
+typedef enum{
+    ERROR = -2,
+    WARN = -1,
+    DEFAULT = 0,
+    PROG, BLOCK, CONDECL, CONST, VARDECL, PROC, BODY, STATEMENT, 
+    IF, WHILE, CALL, READ, WRITE, ODD, 
+    LOP, BINOP, 
+    FACTOR_ID, FACTOR_INTEGER
+} NodeKind;
+
 struct chunk{
     chunk * next;
     size_t  used;
@@ -20,32 +30,49 @@ struct Arena{
 };
 
 struct ASTNode{
+    NodeKind  kind;
     token     tok;
     ASTNode * childs[4];
+    ASTNode * brother;
 };
 
 extern token peeker[2];
-extern size_t peekercnt;
-extern size_t peekerofs;
+extern size_t currpeeker;
+extern size_t nextpeeker;
 extern Arena * arena;
 extern chunk * chunkptr;
+
+
 
 void * arenaMalloc(int n); //bytes
 void resetArena();
 void freeArena();
 
+
+ASTNode * newASTNode();
+
+
 void movePeeker();
 bool skipToken(); // if skipped at least one token , return true , else return false
-token wrapParserErrorToken();
-token wrapParserWarnToken();
-token wrapNotATerminalToken();
-token wrapTerminalToken(const char * s);
+void synchronize();
+bool isSyncPoint();
+bool isStatementStart();
+
 
 bool new_parser();
 void startParser();
 void closeParser();
 
-bool checkToken(Token_Type type,const char * s);
+
+bool checkCurrentToken(Token_Type type,const char * s);
+bool checkNextToken(Token_Type type, const char * s);
+
+
+bool expect(token tok);  // warn and won't eat token
+bool need(token tok);    // error and eat one token
+bool deserve(token tok); // error and synchronize
+bool love(token tok);    // if can't get token kill program in panic
+//i won't implement love in this program
 
 ASTNode * parseProg();
 ASTNode * parseBlock();

@@ -20,6 +20,8 @@ extern FILE * fo;
 extern char * buf;
 extern char pcnt;
 
+void panic(); // kill program in panic , just kill
+
 bool new_buf();
 bool getPage();
 void closeBuf();
