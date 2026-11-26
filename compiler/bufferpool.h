@@ -1,11 +1,7 @@
-
 #ifndef BUFFERPOOL_H_
 #define BUFFERPOOL_H_
 
-#include<stdio.h>
-#include<stdlib.h>
-#include<string.h>
-
+#include"config.h"
 
 #define PAGE_SIZE 4096
 #define PAGE_NUM 2
