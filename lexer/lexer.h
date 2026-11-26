@@ -13,7 +13,7 @@ typedef enum{
     TOKEN_KEYWORD,
     TOKEN_SYMBOL,
     TOKEN_ID,
-    TOKEN_DIGITAL,
+    TOKEN_INTEGER,
     NEED_PAGE,
 } Token_Type;
 

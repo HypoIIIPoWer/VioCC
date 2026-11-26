@@ -15,6 +15,7 @@ typedef enum{
     true = 1
 } bool;
 
+extern const char * filename;
 extern FILE * fp;
 extern FILE * fo;
 extern char * buf;

@@ -11,10 +11,11 @@ typedef struct Arena Arena;
 typedef enum{
     ERROR = -2,
     WARN = -1,
-    DEFAULT = 0,
+    NODE_DEFAULT = 0,
     PROG, BLOCK, CONDECL, CONST, VARDECL, PROC, BODY, STATEMENT, 
+    LEXP, EXP, TERM, FACTOR,
     IF, WHILE, CALL, READ, WRITE, ODD, 
-    LOP, BINOP, 
+    LOP, AOP, MOP, 
     FACTOR_ID, FACTOR_INTEGER
 } NodeKind;
 
@@ -41,6 +42,8 @@ extern size_t currpeeker;
 extern size_t nextpeeker;
 extern Arena * arena;
 extern chunk * chunkptr;
+extern FILE * fast;
+extern size_t depth;
 
 
 
@@ -57,6 +60,7 @@ bool skipToken(); // if skipped at least one token , return true , else return f
 void synchronize();
 bool isSyncPoint();
 bool isStatementStart();
+bool isTerminal(const ASTNode * node);
 
 
 bool new_parser();
@@ -66,11 +70,11 @@ void closeParser();
 
 bool checkCurrentToken(Token_Type type,const char * s);
 bool checkNextToken(Token_Type type, const char * s);
+ASTNode * wrapCurrentTerminalNode(NodeKind kind);
 
-
-bool expect(token tok);  // warn and won't eat token
-bool need(token tok);    // error and eat one token
-bool deserve(token tok); // error and synchronize
+bool expect(Token_Type type, const char * s);  // s == NULL means any
+bool need(Token_Type type, const char * s);    // error and eat one token
+bool deserve(Token_Type type, const char * s); // error and synchronize
 bool love(token tok);    // if can't get token kill program in panic
 //i won't implement love in this program
 
@@ -92,7 +96,7 @@ ASTNode * parseMop();
 ASTNode * parseId();
 ASTNode * parseInteger();
 
-void printASTtree(ASTNode * node);
+void printASTtree(const ASTNode * node);
 
 
 #endif // PARSER_H_

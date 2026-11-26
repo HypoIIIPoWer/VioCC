@@ -157,7 +157,7 @@ token getToken(){
 
         cursor += len;
     }else if(is_digital(*cursor)){
-        tok.type = TOKEN_DIGITAL;
+        tok.type = TOKEN_INTEGER;
         tok.row = crow;
         tok.col = ccol;
         size_t len = 0;
@@ -194,7 +194,7 @@ token getToken(){
 }
 
 void printToken_Type(){
-    fprintf(fo, "TOKEN_ERROR = -1\nTOKEN_FILE_END = 0\nTOKEN_SKIP = 1\nTOKEN_KEYWORD = 2\nTOKEN_SYMBOL = 3\nTOKEN_ID = 4\nTOKEN_DIGITAL = 5\nNEED_PAGE = 6\n\n\n\n-------------------------------------------------------\n\n\n\n");
+    // fprintf(fo, "TOKEN_ERROR = -1\nTOKEN_FILE_END = 0\nTOKEN_SKIP = 1\nTOKEN_KEYWORD = 2\nTOKEN_SYMBOL = 3\nTOKEN_ID = 4\nTOKEN_INTEGER = 5\nNEED_PAGE = 6\n\n\n\n-------------------------------------------------------\n\n\n\n");
 }
 
 void printHead(){

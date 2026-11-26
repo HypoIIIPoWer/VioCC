@@ -18,7 +18,7 @@ bool new_buf(){
         return false;
     }
 
-    fp = fopen("test.txt", "r");
+    fp = fopen(filename, "r");
     fo = fopen("log.txt", "w");
     if(fp == NULL || fo == NULL){
         printf("cant read or write file!!!\n");
