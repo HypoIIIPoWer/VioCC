@@ -6,4 +6,9 @@
 #include<string.h>
 #define PRINT_AST_  //added by pi agent
 
+typedef enum {
+    false,
+    true
+} bool;
+
 #endif //CONFIG_H_
