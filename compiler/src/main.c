@@ -1,7 +1,9 @@
 #define PRINT_AST_
-#include"parser.h"
+#include"analyzier.h"
+#include"interpreter.h"
 
 const char * filename = NULL;
+
 
 int main(int argc, char *argv[]){
     filename = argv[1];
