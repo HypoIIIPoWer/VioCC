@@ -3,9 +3,6 @@
 
 #include"config.h"
 
-#define PAGE_SIZE 4096
-#define PAGE_NUM 2
-
 extern const char * filename;
 extern FILE * fp;
 extern FILE * fo;

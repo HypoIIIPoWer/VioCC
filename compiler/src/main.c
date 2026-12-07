@@ -12,5 +12,7 @@ int main(int argc, char *argv[]){
     }else{
         startParser(false);
     }
+    
+    freeArena();
     return 0;
 }

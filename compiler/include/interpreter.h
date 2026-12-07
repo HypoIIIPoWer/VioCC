@@ -1,8 +1,8 @@
 #ifndef INTERPRETER_H_
 #define INTERPRETER_H_
 
+#include"config.h"
 #include"code.h" // read out memory
-#define STACK_SIZE 4096
 
 bool startInterpreter();
 void closeInterpreter();

@@ -3,8 +3,6 @@
 
 #include"config.h" 
 
-#define CODE_SIZE 2048 // 2048 instructions
-
 typedef struct instruction instruction;
 
 struct instruction{
