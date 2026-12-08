@@ -4,11 +4,9 @@
 token peeker[2] = {0};
 size_t currpeeker = 0;
 size_t nextpeeker = 1;
-Arena * arena = NULL;
-chunk * chunkptr = NULL;
 FILE * fast = NULL;
 size_t depth = 0;
-
+ASTNode * RootNode;
 
 
 
@@ -38,60 +36,6 @@ bool new_parser(){
     return true;
 }
 
-void * arenaMalloc(int n){
-    n = (n + 7) & ~(size_t)7;   // n round up to the nearest multiple of 8
-
-    if(chunkptr->used + n >= CHUNK_SIZE){
-        chunkptr->next = (chunk*)malloc(sizeof(chunk) + CHUNK_SIZE);
-        memset(chunkptr->next, 0, sizeof(chunk) + CHUNK_SIZE);
-        arena->chunknum++;
-        chunkptr = chunkptr->next;
-        chunkptr->used = 0;
-        chunkptr->next = NULL;
-    }   //if size overflow chunk , malloc another
-
-    char * p = chunkptr->data + chunkptr->used;
-    chunkptr->used += n;
-    chunkptr->used = (chunkptr->used + 7) & ~(size_t)7;
-    return p;
-}
-
-void resetArena(){
-    chunk * thischunk = arena->fisrt;
-    chunk * nextchunk = arena->fisrt->next;
-    while(1){
-        free(thischunk);
-        if(nextchunk == NULL) {
-            break;
-        }
-        thischunk = nextchunk;
-        nextchunk = nextchunk->next;
-    }
-    chunkptr = arena->fisrt;
-    arena->chunknum = 1;
-    arena->fisrt = (chunk*)malloc(sizeof(chunk) + CHUNK_SIZE);
-    memset(arena->fisrt, 0, sizeof(chunk) + CHUNK_SIZE);
-    chunkptr = arena->fisrt;
-    chunkptr->next = NULL;
-    chunkptr->used = 0;
-
-}
-
-void freeArena(){
-    chunk * thischunk = arena->fisrt;
-    chunk * nextchunk = arena->fisrt->next;
-    while(1){
-        free(thischunk);
-        if(nextchunk == NULL) {
-            break;
-        }
-        thischunk = nextchunk;
-        nextchunk = nextchunk->next;
-    }
-    free(arena);
-    arena = NULL;
-    chunkptr = NULL;
-}
 
 ASTNode * newASTNode(){
     ASTNode * newaddr = (ASTNode*)arenaMalloc(sizeof(ASTNode));
@@ -101,6 +45,7 @@ ASTNode * newASTNode(){
     newaddr->childs[1] = NULL;
     newaddr->childs[2] = NULL;
     newaddr->childs[3] = NULL;
+    newaddr->sym = NULL;
     return newaddr;
 }
 
@@ -109,7 +54,7 @@ void startParser(bool if_print_AST){
         printf("cant start parser!!!\n");
         return;
     }
-    ASTNode * RootNode = parseProg();
+    RootNode = parseProg();
     if(if_print_AST){
     printASTtree(RootNode);
     }
@@ -120,8 +65,6 @@ void closeParser(){
     fclose(fast);
     fast = NULL;
     closeLexer();
-    freeArena();
-    arena = NULL;
 }
 
 void movePeeker(){
@@ -195,6 +138,7 @@ bool isTerminal(const ASTNode * node){
 }
 
 bool checkCurrentToken(Token_Type type,const char * s){
+    skipToken();
     if(peeker[currpeeker].type != type){
         return false;
     }
@@ -386,39 +330,61 @@ ASTNode * parseBody(){
 ASTNode * parseStatement(){
     ASTNode * statement = newASTNode();
     if(checkCurrentToken(TOKEN_ID, NULL)){
+        statement->kind = STATEMENT_ASSIGN;
         statement->childs[0] = parseId();
         expect(TOKEN_SYMBOL, ":=");
         statement->childs[1] = parseExp();
     }else if(checkCurrentToken(TOKEN_KEYWORD, "if")){
+        statement->kind = STATEMENT_IF;
         expect(TOKEN_KEYWORD, "if");
         statement->childs[0] = parseLexp();
         expect(TOKEN_KEYWORD, "then");
         statement->childs[1] = parseStatement();
-        if(expect(TOKEN_KEYWORD, "else")){
+        if(checkCurrentToken(TOKEN_KEYWORD, "else")){
+            movePeeker();
             statement->childs[2] = parseStatement();
         }
     }else if(checkCurrentToken(TOKEN_KEYWORD, "while")){
+        statement->kind = STATEMENT_WHILE;
         expect(TOKEN_KEYWORD, "while");
         statement->childs[0] = parseLexp();
         expect(TOKEN_KEYWORD, "do");
         statement->childs[1] = parseStatement();
     }else if(checkCurrentToken(TOKEN_KEYWORD, "call")){
+        statement->kind = STATEMENT_CALL;
         expect(TOKEN_KEYWORD, "call");
         statement->childs[0] = parseId();
         expect(TOKEN_SYMBOL, "(");
-        statement->childs[1] = parseExp();
+        if(!checkCurrentToken(TOKEN_SYMBOL, ")")){
+            statement->childs[1] = parseExp();
+            ASTNode * callbrotracker = statement->childs[1];
+            while(checkCurrentToken(TOKEN_SYMBOL, ",")){
+                movePeeker();
+                callbrotracker->brother = parseExp();
+                callbrotracker = callbrotracker->brother;
+            }
+        }
         expect(TOKEN_SYMBOL, ")");
     }else if(checkCurrentToken(TOKEN_KEYWORD, "begin")){
+        statement->kind = STATEMENT_BODY;
         statement->childs[0] = parseBody();
     }else if(checkCurrentToken(TOKEN_KEYWORD, "read")){
+        statement->kind = STATEMENT_READ;
         expect(TOKEN_KEYWORD, "read");
         expect(TOKEN_SYMBOL, "(");
         statement->childs[0] = parseId();
         expect(TOKEN_SYMBOL, ")");
     }else if(checkCurrentToken(TOKEN_KEYWORD, "write")){
+        statement->kind = STATEMENT_WRITE;
         expect(TOKEN_KEYWORD, "write");
         expect(TOKEN_SYMBOL, "(");
         statement->childs[0] = parseExp();
+        ASTNode * writebrotracker = statement->childs[0];
+        while(checkCurrentToken(TOKEN_SYMBOL, ",")){
+            movePeeker();
+            writebrotracker->brother = parseExp();
+            writebrotracker = writebrotracker->brother;
+        }
         expect(TOKEN_SYMBOL, ")");
     }else{
         statement->kind = ERROR;
@@ -428,7 +394,6 @@ ASTNode * parseStatement(){
         return statement;
     }
 
-    statement->kind = STATEMENT;
     return statement;
 }
 
@@ -456,30 +421,39 @@ ASTNode * parseLexp(){
     return lexp;
 }
 
+//TODO: rewrite parseExp!!! bug here : haven't implement operate more than 3 times!!!
 ASTNode * parseExp(){
     ASTNode * exp = newASTNode();
 
     if(    !checkCurrentToken(TOKEN_ID, NULL) 
         && !checkCurrentToken(TOKEN_SYMBOL, "+")
         && !checkCurrentToken(TOKEN_SYMBOL, "-")
-        && !checkCurrentToken(TOKEN_INTEGER, NULL)){
+        && !checkCurrentToken(TOKEN_INTEGER, NULL)
+        && !checkCurrentToken(TOKEN_SYMBOL, "(")){
         exp->kind = ERROR;
         fprintf(fo, "cant parse exp at %zu %zu\n", 
         peeker[currpeeker].row, peeker[currpeeker].col);
         return exp;
     } // make sure that its a expression 
 
-    if(checkCurrentToken(TOKEN_SYMBOL, "+") || checkCurrentToken(TOKEN_SYMBOL, "-")){
-        exp->childs[0] = wrapCurrentTerminalNode(AOP);
-    }
-    exp->childs[1] = parseTerm();
+    ASTNode * aopbrotracker = NULL;
+    ASTNode * termbrotracker = NULL;
+    bool is_negative = false;
     if(checkCurrentToken(TOKEN_SYMBOL, "+") || checkCurrentToken(TOKEN_SYMBOL, "-")){
         exp->childs[2] = wrapCurrentTerminalNode(AOP);
-        exp->childs[3] = parseTerm();
     }
-    if(checkCurrentToken(TOKEN_SYMBOL, ",")){
-        movePeeker();
-        exp->brother = parseExp();
+    exp->childs[0] = parseTerm();
+    termbrotracker = exp->childs[0];
+    while(checkCurrentToken(TOKEN_SYMBOL, "+") || checkCurrentToken(TOKEN_SYMBOL, "-")){
+        if(aopbrotracker == NULL){
+            exp->childs[1] = wrapCurrentTerminalNode(AOP);
+            aopbrotracker = exp->childs[1];
+        }else{
+            aopbrotracker->brother = wrapCurrentTerminalNode(AOP);
+            aopbrotracker = aopbrotracker->brother;
+        }
+        termbrotracker->brother = parseTerm();
+        termbrotracker = termbrotracker->brother;
     }
 
     exp->kind = EXP;
@@ -489,9 +463,18 @@ ASTNode * parseExp(){
 ASTNode * parseTerm(){
     ASTNode * term = newASTNode();
     term->childs[0] = parseFactor();
-    if(checkCurrentToken(TOKEN_SYMBOL, "*") || checkCurrentToken(TOKEN_SYMBOL, "/")){
-        term->childs[1] = wrapCurrentTerminalNode(MOP);
-        term->childs[2] = parseFactor();
+    ASTNode * mopbrotracker = NULL;
+    ASTNode * factorbrotracker = term->childs[0];
+    while(checkCurrentToken(TOKEN_SYMBOL, "*") || checkCurrentToken(TOKEN_SYMBOL, "/")){
+        if(mopbrotracker == NULL){
+            term->childs[1] = wrapCurrentTerminalNode(MOP);
+            mopbrotracker = term->childs[1];
+        }else{
+            mopbrotracker->brother = wrapCurrentTerminalNode(MOP);
+            mopbrotracker = mopbrotracker->brother;
+        }
+        factorbrotracker->brother = parseFactor();
+        factorbrotracker = factorbrotracker->brother;
     }
 
     term->kind = TERM;
@@ -504,8 +487,16 @@ ASTNode * parseFactor(){
         factor->childs[0] = parseId();
     }else if(checkCurrentToken(TOKEN_INTEGER, NULL)){
         factor->childs[0] = parseInteger();
-    }else{
+    }else if(checkCurrentToken(TOKEN_SYMBOL, "(")){
+        expect(TOKEN_SYMBOL, "(");
         factor->childs[0] = parseExp();
+        expect(TOKEN_SYMBOL, ")");
+    }else{
+        factor->kind = ERROR;
+        fprintf(fo, "cant parse factor at %zu %zu\n", 
+        peeker[currpeeker].row, peeker[currpeeker].col);
+        synchronize();
+        return factor;
     }
 
     factor->kind = FACTOR;
@@ -543,19 +534,9 @@ ASTNode * parseInteger(){
     return integer;
 }
 
-#ifdef PRINT_AST_ //added by pi agent
+#ifdef PRINT_AST_
 
-static const char * kindName(NodeKind kind);
-static void printIndent(int depth);
-static void printNode(const ASTNode * node, int depth);
-static void printBrothers(const ASTNode * node, int depth);
-static void printExpr(const ASTNode * node, int depth);
-static void printTerm(const ASTNode * node, int depth);
-static void printFactor(const ASTNode * node, int depth);
-static void printLexp(const ASTNode * node, int depth);
-static void printStatement(const ASTNode * node, int depth);
-
-static const char * kindName(NodeKind kind){
+static const char *kindName(NodeKind kind){
     switch(kind){
         case ERROR:             return "ERROR";
         case WARN:              return "WARN";
@@ -567,16 +548,28 @@ static const char * kindName(NodeKind kind){
         case VARDECL:           return "VARDECL";
         case PROC:              return "PROC";
         case BODY:              return "BODY";
+
+        /* 旧枚举保留，避免 switch 漏项 */
         case STATEMENT:         return "STATEMENT";
-        case LEXP:              return "LEXP";
-        case EXP:               return "EXP";
-        case TERM:              return "TERM";
-        case FACTOR:            return "FACTOR";
         case IF:                return "IF";
         case WHILE:             return "WHILE";
         case CALL:              return "CALL";
         case READ:              return "READ";
         case WRITE:             return "WRITE";
+
+        /* 你新细化的语句子类型 */
+        case STATEMENT_ASSIGN:  return "ASSIGN";
+        case STATEMENT_IF:      return "IF";
+        case STATEMENT_WHILE:   return "WHILE";
+        case STATEMENT_CALL:    return "CALL";
+        case STATEMENT_BODY:    return "BODY_NESTED";
+        case STATEMENT_READ:    return "READ";
+        case STATEMENT_WRITE:   return "WRITE";
+
+        case LEXP:              return "LEXP";
+        case EXP:               return "EXP";
+        case TERM:              return "TERM";
+        case FACTOR:            return "FACTOR";
         case ODD:               return "ODD";
         case LOP:               return "LOP";
         case AOP:               return "AOP";
@@ -587,283 +580,185 @@ static const char * kindName(NodeKind kind){
     }
 }
 
+static void printNode(const ASTNode *node, int depth);
+
 static void printIndent(int depth){
-    for(int i = 0; i < depth; i++){
-        fputs("  ", fast);
-    }
+    for(int i = 0; i < depth; i++) fputs("  ", fast);
 }
 
-static void printOperator(const ASTNode * op, int depth){
-    if(op == NULL) return;
+static void printBrothers(const ASTNode *node, int depth){
+    for(const ASTNode *n = node; n != NULL; n = n->brother)
+        printNode(n, depth);
+}
+
+static void printOperator(const ASTNode *op, int depth){
+    if(!op) return;
     printIndent(depth);
     fprintf(fast, "%s %s\n", kindName(op->kind), op->tok.data);
 }
 
-static void printBrothers(const ASTNode * node, int depth){
-    for(const ASTNode * n = node; n != NULL; n = n->brother){
-        printNode(n, depth);
+/* ---------------- 表达式层 ---------------- */
+
+/* FACTOR: childs[0] = id / integer / exp(括号) */
+static void printFactor(const ASTNode *node, int depth){
+    if(!node) return;
+    if(node->kind != FACTOR){ printNode(node, depth); return; }
+    printIndent(depth); fputs("FACTOR\n", fast);
+    printBrothers(node->childs[0], depth + 1);
+}
+
+/* TERM: childs[0]=factor 链, childs[1]=mop 链
+ * 交替打印: factor mop factor mop factor ... */
+static void printTerm(const ASTNode *node, int depth){
+    if(!node) return;
+    if(node->kind != TERM){ printNode(node, depth); return; }
+    printIndent(depth); fputs("TERM\n", fast);
+    const ASTNode *f = node->childs[0];
+    const ASTNode *m = node->childs[1];
+    while(f){
+        printFactor(f, depth + 1);
+        f = f->brother;
+        if(m){ printOperator(m, depth + 1); m = m->brother; }
     }
 }
 
-static void printFactor(const ASTNode * node, int depth){
-    if(node == NULL) return;
-    if(node->kind != FACTOR){
-        printNode(node, depth);
-        return;
-    }
-
-    const ASTNode * inner = node->childs[0];
-    if(inner == NULL) return;
-
-    /* parseFactor() may leave comma-separated leaves on inner->brother */
-    printBrothers(inner, depth);
-}
-
-static void printTerm(const ASTNode * node, int depth){
-    if(node == NULL) return;
-    if(node->kind != TERM){
-        printNode(node, depth);
-        return;
-    }
-
-    if(node->childs[1] != NULL && node->childs[1]->kind == MOP){
-        printOperator(node->childs[1], depth);
-        printFactor(node->childs[0], depth + 1);
-        printFactor(node->childs[2], depth + 1);
-    }else{
-        printFactor(node->childs[0], depth);
+/* EXP: childs[2]=前置一元 +/- (可选), childs[0]=term 链, childs[1]=aop 链
+ * 交替打印: [前置] term aop term aop term ... */
+static void printExpr(const ASTNode *node, int depth){
+    if(!node) return;
+    if(node->kind != EXP){ printNode(node, depth); return; }
+    printIndent(depth); fputs("EXP\n", fast);
+    if(node->childs[2] && node->childs[2]->kind == AOP)
+        printOperator(node->childs[2], depth + 1);
+    const ASTNode *t = node->childs[0];
+    const ASTNode *a = node->childs[1];
+    while(t){
+        printTerm(t, depth + 1);
+        t = t->brother;
+        if(a){ printOperator(a, depth + 1); a = a->brother; }
     }
 }
 
-static void printExpr(const ASTNode * node, int depth){
-    if(node == NULL) return;
-    if(node->kind != EXP){
-        printNode(node, depth);
-        return;
-    }
-
-    /* binary expression, with optional unary sign on the left term */
-    if(node->childs[2] != NULL && node->childs[2]->kind == AOP){
-        printOperator(node->childs[2], depth);
-        if(node->childs[0] != NULL && node->childs[0]->kind == AOP){
-            printOperator(node->childs[0], depth + 1);
-            printTerm(node->childs[1], depth + 2);
-        }else{
-            printTerm(node->childs[1], depth + 1);
-        }
-        printTerm(node->childs[3], depth + 1);
-        return;
-    }
-
-    /* unary expression */
-    if(node->childs[0] != NULL && node->childs[0]->kind == AOP){
-        printOperator(node->childs[0], depth);
-        printTerm(node->childs[1], depth + 1);
-        return;
-    }
-
-    /* no operator, just one term */
-    printTerm(node->childs[1], depth);
-}
-
-static void printLexp(const ASTNode * node, int depth){
-    if(node == NULL) return;
-    if(node->kind != LEXP){
-        printNode(node, depth);
-        return;
-    }
-
-    if(node->childs[1] != NULL && node->childs[1]->kind == LOP){
-        printOperator(node->childs[1], depth);
+/* LEXP: odd -> childs[0]=exp；二元 -> [exp, lop, exp] */
+static void printLexp(const ASTNode *node, int depth){
+    if(!node) return;
+    if(node->kind != LEXP){ printNode(node, depth); return; }
+    printIndent(depth); fputs("LEXP\n", fast);
+    if(node->childs[1] && node->childs[1]->kind == LOP){
         printExpr(node->childs[0], depth + 1);
+        printOperator(node->childs[1], depth + 1);
         printExpr(node->childs[2], depth + 1);
     }else{
-        printIndent(depth);
-        fputs("ODD\n", fast);
+        printIndent(depth + 1); fputs("ODD\n", fast);
         printExpr(node->childs[0], depth + 1);
     }
 }
 
-static void printStatement(const ASTNode * node, int depth){
-    const ASTNode * first  = node->childs[0];
-    const ASTNode * second = node->childs[1];
-    const ASTNode * third  = node->childs[2];
+/* ---------------- 顶层节点 ---------------- */
 
-    if(first != NULL && first->kind == LEXP){
-        if(third != NULL){
-            printIndent(depth);
-            fputs("IF\n", fast);
-            printLexp(first, depth + 1);
-            printIndent(depth + 1);
-            fputs("THEN\n", fast);
-            printNode(second, depth + 2);
-            printIndent(depth + 1);
-            fputs("ELSE\n", fast);
-            printNode(third, depth + 2);
-        }else{
-            printIndent(depth);
-            fputs("WHILE\n", fast);
-            printLexp(first, depth + 1);
-            printIndent(depth + 1);
-            fputs("DO\n", fast);
-            printNode(second, depth + 2);
-        }
-        return;
-    }
-
-    if(first != NULL && first->kind == BODY){
-        printNode(first, depth);
-        return;
-    }
-
-    if(first != NULL && first->kind == FACTOR_ID && second == NULL){
-        printIndent(depth);
-        fputs("READ\n", fast);
-        printBrothers(first, depth + 1);
-        return;
-    }
-
-    if(first != NULL && second != NULL && second->kind == EXP){
-        printIndent(depth);
-        fputs("ASSIGN_OR_CALL\n", fast);
-        printBrothers(first, depth + 1);
-        printBrothers(second, depth + 1);
-        return;
-    }
-
-    if(first != NULL && first->kind == EXP && second == NULL){
-        printIndent(depth);
-        fputs("WRITE\n", fast);
-        printBrothers(first, depth + 1);
-        return;
-    }
-
-    printIndent(depth);
-    fputs("STATEMENT\n", fast);
-    for(int i = 0; i < 4; i++){
-        printBrothers(node->childs[i], depth + 1);
-    }
-}
-
-static void printNode(const ASTNode * node, int depth){
-    if(node == NULL || node->kind == ERROR || node->kind == WARN){
-        return;
-    }
+static void printNode(const ASTNode *node, int depth){
+    if(!node) return;
+    if(node->kind == ERROR || node->kind == WARN) return;
 
     switch(node->kind){
-        case NODE_DEFAULT:
-            /* parseVardecl() currently forgets to set its kind */
-            printIndent(depth);
-            fputs("VARDECL\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            break;
-
         case PROG:
-            printIndent(depth);
-            fputs("PROG\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            printBrothers(node->childs[1], depth + 1);
+            printIndent(depth); fputs("PROG\n", fast);
+            printBrothers(node->childs[0], depth + 1);   /* 程序名 */
+            printNode(node->childs[1], depth + 1);       /* block */
             break;
 
         case BLOCK:
-            printIndent(depth);
-            fputs("BLOCK\n", fast);
-            for(int i = 0; i < 4; i++){
+            printIndent(depth); fputs("BLOCK\n", fast);
+            for(int i = 0; i < 4; i++)
                 printBrothers(node->childs[i], depth + 1);
-            }
             break;
 
         case CONDECL:
-            printIndent(depth);
-            fputs("CONDECL\n", fast);
-            printBrothers(node->childs[0], depth + 1);
+            printIndent(depth); fputs("CONDECL\n", fast);
+            printBrothers(node->childs[0], depth + 1);   /* CONST 链 */
             break;
 
         case CONST:
-            printIndent(depth);
-            fputs("CONST\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            printBrothers(node->childs[1], depth + 1);
+            printIndent(depth); fputs("CONST\n", fast);
+            printNode(node->childs[0], depth + 1);       /* id */
+            printNode(node->childs[1], depth + 1);       /* integer */
             break;
 
         case VARDECL:
-            printIndent(depth);
-            fputs("VARDECL\n", fast);
-            printBrothers(node->childs[0], depth + 1);
+        case NODE_DEFAULT:      /* parseVardecl 没设 kind，落在这 */
+            printIndent(depth); fputs("VARDECL\n", fast);
+            printBrothers(node->childs[0], depth + 1);   /* id 链 */
             break;
 
         case PROC:
-            printIndent(depth);
-            fputs("PROC\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            printBrothers(node->childs[1], depth + 1);
-            printBrothers(node->childs[2], depth + 1);
+            printIndent(depth); fputs("PROC\n", fast);
+            printNode(node->childs[0], depth + 1);       /* 过程名 */
+            if(node->childs[1]){
+                printIndent(depth + 1); fputs("PARAMS\n", fast);
+                printBrothers(node->childs[1], depth + 2);
+            }
+            printNode(node->childs[2], depth + 1);       /* block */
             break;
 
         case BODY:
-            printIndent(depth);
-            fputs("BODY\n", fast);
-            printBrothers(node->childs[0], depth + 1);
+            printIndent(depth); fputs("BODY\n", fast);
+            printBrothers(node->childs[0], depth + 1);   /* statement 链 */
             break;
 
-        case STATEMENT:
-            printStatement(node, depth);
+        /* ---- 语句子类型：直接按 kind 分派，不再靠结构猜 ---- */
+
+        case STATEMENT_ASSIGN:
+            printIndent(depth); fputs("ASSIGN\n", fast);
+            printNode(node->childs[0], depth + 1);       /* ID */
+            printNode(node->childs[1], depth + 1);       /* EXP */
             break;
 
-        case LEXP:
-            printLexp(node, depth);
-            break;
-
-        case EXP:
-            printExpr(node, depth);
-            break;
-
-        case TERM:
-            printTerm(node, depth);
-            break;
-
-        case FACTOR:
-            printFactor(node, depth);
-            break;
-
-        case IF:
-        case WHILE:
-            printStatement(node, depth);
-            break;
-
-        case CALL:
-            printIndent(depth);
-            fputs("CALL\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            printBrothers(node->childs[1], depth + 1);
-            break;
-
-        case READ:
-            printIndent(depth);
-            fputs("READ\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            break;
-
-        case WRITE:
-            printIndent(depth);
-            fputs("WRITE\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            break;
-
-        case ODD:
-            printIndent(depth);
-            fputs("ODD\n", fast);
-            printBrothers(node->childs[0], depth + 1);
-            break;
-
-        case LOP:
-        case AOP:
-        case MOP:
-            printOperator(node, depth);
-            for(int i = 0; i < 4; i++){
-                printBrothers(node->childs[i], depth + 1);
+        case STATEMENT_IF:
+            printIndent(depth); fputs("IF\n", fast);
+            printLexp(node->childs[0], depth + 1);
+            printIndent(depth + 1); fputs("THEN\n", fast);
+            if(node->childs[1]) printNode(node->childs[1], depth + 2);
+            if(node->childs[2]){
+                printIndent(depth + 1); fputs("ELSE\n", fast);
+                printNode(node->childs[2], depth + 2);
             }
             break;
+
+        case STATEMENT_WHILE:
+            printIndent(depth); fputs("WHILE\n", fast);
+            printLexp(node->childs[0], depth + 1);
+            printIndent(depth + 1); fputs("DO\n", fast);
+            if(node->childs[1]) printNode(node->childs[1], depth + 2);
+            break;
+
+        case STATEMENT_CALL:
+            printIndent(depth); fputs("CALL\n", fast);
+            printNode(node->childs[0], depth + 1);       /* 过程名 */
+            if(node->childs[1])
+                printBrothers(node->childs[1], depth + 1);  /* 实参 EXP 链 */
+            break;
+
+        case STATEMENT_BODY:
+            /* 嵌套复合语句，直接打 childs[0] 的 BODY 节点 */
+            printNode(node->childs[0], depth);
+            break;
+
+        case STATEMENT_READ:
+            printIndent(depth); fputs("READ\n", fast);
+            printBrothers(node->childs[0], depth + 1);   /* ID 链 */
+            break;
+
+        case STATEMENT_WRITE:
+            printIndent(depth); fputs("WRITE\n", fast);
+            printBrothers(node->childs[0], depth + 1);   /* EXP 链 */
+            break;
+
+        /* ---- 表达式层节点（作为上层调用入口） ---- */
+
+        case LEXP:   printLexp(node, depth);   break;
+        case EXP:    printExpr(node, depth);   break;
+        case TERM:   printTerm(node, depth);   break;
+        case FACTOR: printFactor(node, depth); break;
 
         case FACTOR_ID:
             printIndent(depth);
@@ -875,18 +770,28 @@ static void printNode(const ASTNode * node, int depth){
             fprintf(fast, "INTEGER %s\n", node->tok.data);
             break;
 
+        case LOP: case AOP: case MOP:
+            printOperator(node, depth);
+            break;
+
+        /* 旧的 STATEMENT/IF/WHILE/... 不再产生，但保留兜底 */
+        case STATEMENT:
+        case IF:
+        case WHILE:
+        case CALL:
+        case READ:
+        case WRITE:
         default:
             printIndent(depth);
             fprintf(fast, "%s\n", kindName(node->kind));
-            for(int i = 0; i < 4; i++){
+            for(int i = 0; i < 4; i++)
                 printBrothers(node->childs[i], depth + 1);
-            }
             break;
     }
 }
 
-void printASTtree(const ASTNode * node){
+void printASTtree(const ASTNode *node){
     printBrothers(node, 0);
 }
 
-#endif //PRINT_AST_
+#endif /* PRINT_AST_ */

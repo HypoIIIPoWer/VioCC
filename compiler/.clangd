@@ -1,0 +1,13 @@
+CompileFlags:
+  Remove: [-W*]
+  Add: [-w]
+
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None
+  ClangTidy:
+    Remove: ['*']
+
+Completion:
+  HeaderInsertion: Never
+  ArgumentLists: None

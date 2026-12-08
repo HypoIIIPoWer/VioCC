@@ -1,2 +1,7 @@
 *.txt
 *.exe
+.cache/
+
+# 通用构建目录
+/compiler/build/
+

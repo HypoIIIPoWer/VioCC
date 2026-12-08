@@ -3,21 +3,13 @@
 
 #include"config.h"
 
-#define PAGE_SIZE 4096
-#define PAGE_NUM 2
-
-typedef enum{
-    false = 0,
-    true = 1
-} bool;
-
 extern const char * filename;
 extern FILE * fp;
 extern FILE * fo;
 extern char * buf;
 extern char pcnt;
 
-void panic(); // kill program in panic , just kill
+void panic(); // kill program in panic
 
 bool new_buf();
 bool getPage();

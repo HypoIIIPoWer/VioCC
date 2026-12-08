@@ -1,55 +1,44 @@
 #ifndef PARSER_H_
 #define PARSER_H_
 
+#include "config.h"
+#include "arena.h"
 #include"lexer.h"
-#define CHUNK_SIZE 65536
+#include "symboltable.h"
 
-typedef struct chunk chunk;
 typedef struct ASTNode ASTNode;
-typedef struct Arena Arena;
 
 typedef enum{
     ERROR = -2,
     WARN = -1,
     NODE_DEFAULT = 0,
-    PROG, BLOCK, CONDECL, CONST, VARDECL, PROC, BODY, STATEMENT, 
+    PROG, BLOCK, CONDECL, CONST, VARDECL, PROC, BODY, STATEMENT,
+    STATEMENT_ASSIGN, STATEMENT_IF, STATEMENT_WHILE, STATEMENT_CALL, STATEMENT_BODY, STATEMENT_READ,STATEMENT_WRITE,
     LEXP, EXP, TERM, FACTOR,
     IF, WHILE, CALL, READ, WRITE, ODD, 
     LOP, AOP, MOP, 
     FACTOR_ID, FACTOR_INTEGER
 } NodeKind;
 
-struct chunk{
-    chunk * next;
-    size_t  used;
-    char    data[];
-};
 
-struct Arena{
-    size_t  chunknum;
-    chunk * fisrt;
-};
+
 
 struct ASTNode{
     NodeKind  kind;
     token     tok;
     ASTNode * childs[4];
     ASTNode * brother;
+    Symbol * sym;
 };
 
 extern token peeker[2];
 extern size_t currpeeker;
 extern size_t nextpeeker;
-extern Arena * arena;
-extern chunk * chunkptr;
 extern FILE * fast;
 extern size_t depth;
+extern ASTNode * RootNode;
 
 
-
-void * arenaMalloc(int n); //bytes
-void resetArena();
-void freeArena();
 
 
 ASTNode * newASTNode();
