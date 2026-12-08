@@ -43,7 +43,7 @@ static bool is_empty(int temp){
 }
 
 static bool is_overflow(int temp){
-    if(temp > STACK_SIZE){
+    if(temp >= STACK_SIZE){
         printf("virtual machine stack is overflow!\n");
         return true;
     }
@@ -95,10 +95,10 @@ void dmOpr(int L, int A){
             mac_stack[mac_T - 1] = mac_stack[mac_T - 1] / mac_stack[mac_T];
             break;
         case OPRATE_EQUAL:
-            mac_stack[mac_T - 1] = (mac_stack[mac_T] == mac_stack[mac_T - 1]);
+            mac_stack[mac_T - 1] = (mac_stack[mac_T - 1] == mac_stack[mac_T]);
             break;
         case OPRATE_UNEQUAL:
-            mac_stack[mac_T - 1] = (mac_stack[mac_T] != mac_stack[mac_T - 1]);
+            mac_stack[mac_T - 1] = (mac_stack[mac_T - 1] != mac_stack[mac_T]);
             break;
         case OPRATE_LESS:
             mac_stack[mac_T - 1] = (mac_stack[mac_T - 1] < mac_stack[mac_T]);
@@ -172,7 +172,7 @@ void dmJpc(int L, int A){
 void dmRed(int L, int A){
     if(is_overflow(mac_T + 1)) return;
     int temp, addr;
-    scanf("%d", temp);
+    scanf("%d", &temp);
     for(int i = 0; i < L; i++){
         addr = mac_stack[addr + 2];
     }
@@ -181,5 +181,5 @@ void dmRed(int L, int A){
 
 void dmWrt(int L, int A){
     if(is_empty(mac_T)) return;
-    printf("%d\n", mac_stack[mac_T]);
+    printf("%d\n", mac_stack[mac_T--]);
 }

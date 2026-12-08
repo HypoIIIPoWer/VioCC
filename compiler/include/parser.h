@@ -36,6 +36,7 @@ extern size_t currpeeker;
 extern size_t nextpeeker;
 extern FILE * fast;
 extern size_t depth;
+extern ASTNode * RootNode;
 
 
 

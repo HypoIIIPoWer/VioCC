@@ -12,28 +12,24 @@ typedef enum{
 } SymbolType;
 
 typedef struct Symbol Symbol;
-typedef struct Jumper Jumper;
 
 struct Symbol{
     char name[32];
     SymbolType type;
     int level;
-    int magic; // addr of var, value of const, number of arguments of procedure
+    int magic; // addr of var and proc, value of const
+    int argc;  // number of arguments of procedure, -1 if not a procedure
     Symbol * next;
 };
 
-struct Jumper{
-    Symbol * carrier;
-    Jumper * next;
-};
 
 extern Symbol * HeavenOfSymbol[];
+extern int currlevel;
 
 Symbol * new_symbol();
-Jumper * new_jumper();
 size_t hash(const char * s);
-char addSymbol(const char * name, SymbolType type, int level, int magic, Jumper * jumper);
-void stepOutScope(Jumper * witness);
+char addSymbol(const char * name, SymbolType type, int level, int magic, int argc);
+void stepOutScope(int * checkoutlist, int n);
 Symbol * findSymbol(const char * name);
 
 #endif // SYMBOLTABLE_H_

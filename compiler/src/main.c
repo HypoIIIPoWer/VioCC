@@ -8,11 +8,10 @@ const char * filename = NULL;
 int main(int argc, char *argv[]){
     filename = argv[1];
     if(argv[2] != NULL && strcmp(argv[2], "-p") == 0){
-    startParser(true);
+        startAnalyzier(true);
     }else{
-        startParser(false);
+        startAnalyzier(false);
     }
     
-    freeArena();
     return 0;
 }

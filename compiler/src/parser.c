@@ -6,7 +6,7 @@ size_t currpeeker = 0;
 size_t nextpeeker = 1;
 FILE * fast = NULL;
 size_t depth = 0;
-
+ASTNode * RootNode;
 
 
 
@@ -45,7 +45,7 @@ ASTNode * newASTNode(){
     newaddr->childs[1] = NULL;
     newaddr->childs[2] = NULL;
     newaddr->childs[3] = NULL;
-    newaddr->sym = new_symbol();
+    newaddr->sym = NULL;
     return newaddr;
 }
 
@@ -54,7 +54,7 @@ void startParser(bool if_print_AST){
         printf("cant start parser!!!\n");
         return;
     }
-    ASTNode * RootNode = parseProg();
+    RootNode = parseProg();
     if(if_print_AST){
     printASTtree(RootNode);
     }
