@@ -4,11 +4,15 @@
 //initialize virtual machine
 static int mac_stack[STACK_SIZE] = {0}; //4096ints
 static instruction mac_I = {0};
-static int mac_T = 0;
+static int mac_T = -1;
 static int mac_B = 0;
 static int mac_P = 0;
 
 bool startInterpreter(){
+    mac_stack[0] = 0;
+    mac_stack[1] = 0;
+    mac_stack[2] = 0;
+    mac_T = 2;
     do{
         mac_I = code[mac_P];
         mac_P++;
@@ -23,15 +27,16 @@ bool startInterpreter(){
             case INS_JPC : dmJpc(mac_I.L, mac_I.A); break;
             case INS_RED : dmRed(mac_I.L, mac_I.A); break;
             case INS_WRT : dmWrt(mac_I.L, mac_I.A); break;
-            default: printf("WHAT THE HELL IS THIS INSTRUCTION!!!\n"); return false; break;
+            default: printf("WHAT THE HELL IS THIS INSTRUCTION!!!\n%d\n%d\n%d\n", mac_I.F, mac_I.L, mac_I.A); return false; break;
         }
     }while(mac_P != 0);
 
+    closeInterpreter();
     return true;
 }
 
 void closeInterpreter(){
-
+    printf("interpreter end\n");
 }
 
 static bool is_empty(int temp){
@@ -139,17 +144,19 @@ void dmSto(int L, int A){
 }
 
 void dmCal(int L, int A){
-    if(is_overflow(mac_T + 3)) return;
-    int newB = mac_T + 1;
-    mac_stack[newB + 0] = mac_P;
-    mac_stack[newB + 1] = mac_B;
+    int argc = mac_stack[mac_T--];         // pop argc
+
+    int newB = mac_T - argc - 2;           // go back to RA that was reserved
+
+    mac_stack[newB + 0] = mac_P;           // RA
+    mac_stack[newB + 1] = mac_B;           // DL
     int addr = mac_B;
-    for(int i = 0; i < L; i++){
-        addr = mac_stack[addr + 2];
-    }
+    for(int i = 0; i < L; i++)  addr = mac_stack[addr + 2];        // SL
     mac_stack[newB + 2] = addr;
+
     mac_B = newB;
     mac_P = A;
+    mac_T = newB + 2 + argc;
 }
 
 void dmInt(int L, int A){
