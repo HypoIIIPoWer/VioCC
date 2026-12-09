@@ -4,13 +4,14 @@ int currlevel = -1;
 
 bool startAnalyzier(bool if_print){
     startParser(if_print);
-    analyzeNode(RootNode);
+    analyzeNode(RootNode->childs[1]);
 
     closeAnalyzier();
     return true;
 }
 
 void closeAnalyzier(){
+    printf("analyze end\n");
     freeArena();
 }
 
@@ -44,7 +45,7 @@ void analyzeBlock(ASTNode * block, int startOffset){
 
     // constant
     if(block->childs[0]){
-        for(ASTNode *c = block->childs[0]->childs[0]; c; c = c->brother){
+        for(ASTNode * c = block->childs[0]->childs[0]; c; c = c->brother){
             if(findSymbol(c->childs[0]->tok.data)){
                 printf("reuse const %s at %zu %zu\n",
                         c->childs[0]->tok.data, c->childs[0]->tok.row, c->childs[0]->tok.col);
@@ -59,19 +60,19 @@ void analyzeBlock(ASTNode * block, int startOffset){
     // variable
     int varOffset = startOffset;
     if(block->childs[1]){
-        for(ASTNode *v = block->childs[1]->childs[0]; v; v = v->brother){
+        for(ASTNode * v = block->childs[1]->childs[0]; v; v = v->brother){
             if(findSymbol(v->tok.data)){
                 printf("reuse var %s at %zu %zu\n", v->tok.data, v->tok.row, v->tok.col);
                 continue;
             }
-            checkoutlist[lenoflist++] =
+            checkoutlist[lenoflist] =
                 addSymbol(v->tok.data, SYMBOL_VAR, currlevel, varOffset++, -1);
         }
     }
 
     // procedure
     if(block->childs[2]){
-        for(ASTNode *p = block->childs[2]; p; p = p->brother){
+        for(ASTNode * p = block->childs[2]; p; p = p->brother){
             if(findSymbol(p->childs[0]->tok.data)){
                 printf("reuse proc %s at %zu %zu\n",
                         p->childs[0]->tok.data, p->childs[0]->tok.row, p->childs[0]->tok.col);
@@ -79,7 +80,7 @@ void analyzeBlock(ASTNode * block, int startOffset){
             }
 
             int argc = 0;
-            for(ASTNode *a = p->childs[1]; a; a = a->brother) argc++;
+            for(ASTNode * a = p->childs[1]; a; a = a->brother) argc++;
 
             // magic = -1, wait for fill the blank
             checkoutlist[lenoflist++] =
@@ -116,7 +117,7 @@ void analyzeCall(ASTNode *call){
     if(!s){
         printf("undeclared call %s at %zu %zu\n",
                 call->childs[0]->tok.data, call->childs[0]->tok.row, call->childs[0]->tok.col);
-        return;                          // ← 必须 return
+        return;
     }
     if(s->type != SYMBOL_PROC){
         printf("call %s is not a procedure\n", call->childs[0]->tok.data);
@@ -132,7 +133,7 @@ void analyzeCall(ASTNode *call){
                 argc, s->argc, call->childs[0]->tok.row, call->childs[0]->tok.col);
     }
     call->sym = s;
-    call->childs[0]->sym = s;            // 过程名节点也挂上，gen 用
+    call->childs[0]->sym = s;       
 }
 
 void analyzeFactorId(ASTNode *id){
@@ -143,6 +144,7 @@ void analyzeFactorId(ASTNode *id){
         return;
     }
     id->sym = s;
+    if(id->brother) analyzeFactorId(id->brother);
 }
 
 void analyzeAssign(ASTNode *assign){

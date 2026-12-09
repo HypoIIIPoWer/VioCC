@@ -33,7 +33,7 @@ void stepOutScope(int * checkoutlist, int n){
     for(int i = n - 1; i >= 0; i--){
         int h = checkoutlist[i];
         if(HeavenOfSymbol[h])
-            HeavenOfSymbol[h] = HeavenOfSymbol[h]->next;   // 头插法下本层节点在桶头
+            HeavenOfSymbol[h] = HeavenOfSymbol[h]->next;    //head insert 
     }
 }
 
