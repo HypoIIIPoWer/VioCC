@@ -1,0 +1,66 @@
+program test;
+const pi := 3, max := 100;
+var x, y, z, i, sum;
+
+procedure noop();
+begin
+    read(x)
+end;
+
+procedure swap(a, b)
+var t;
+begin
+  t := a;
+  a := b;
+  b := t;
+  write(a, b)
+end;
+
+procedure outer();
+var o;
+procedure inner();
+begin
+  o := o + 1;
+  write(o)
+end
+begin
+  o := 100;
+  call inner();
+  call inner();
+  write(o)
+end
+
+begin
+  x := pi + 2 * 3;
+  y := (x + 1) * (x - 1);
+  z := -x + +y;
+  read(x, y);
+  if x > y then
+    z := x;
+  if x = y then
+    write(1)
+  else
+    write(2);
+  if x <> y then write(3);
+  if x < y then write(4);
+  if x <= y then write(5);
+  if x > y then write(6);
+  if x >= y then write(7);
+  i := 0;
+  sum := 0;
+  while i < 10 do
+  begin
+    sum := sum + i;
+    i := i + 1
+  end;
+  call noop;
+  call swap(x + 1, y * 2);
+  begin
+    z := max;
+    begin
+      z := z - 1
+    end
+  end;
+  call outer;
+  write(x, y, z, sum, i, pi, max)
+end

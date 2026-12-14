@@ -13,6 +13,6 @@ int main(int argc, char *argv[]){
         startGenarator(false);
     }
     startInterpreter(); 
-    printf("%d ", codeLen);
+    printf("%d\n", codeLen);
     return 0;
 }

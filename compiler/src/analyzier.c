@@ -43,6 +43,7 @@ SymbolwithHash addSymbol(const char * name, SymbolType type, int level, int magi
     SymbolwithHash swh;
     swh.sym = sym;
     swh.hash = houseinheaven;
+    swh.is_reused = false;
     return swh;
 }
 
@@ -103,8 +104,8 @@ void analyzeBlock(ASTNode * block, ASTNode * argv){
     }
 
     //常量
-    if(block->childs[0]){
-        for(ASTNode * constants = block->childs[0]; 
+    if(block->childs[0] && block->childs[0]->childs[0]){
+        for(ASTNode * constants = block->childs[0]->childs[0]; 
             constants && constants->childs[0] && constants->childs[1]; 
             constants = constants->brother){
             SymbolwithHash swh = addConstSym(constants->childs[0], currlevel, constants->childs[1]);
@@ -173,7 +174,7 @@ void analyzeStatement(ASTNode * stmt){
             analyzeWhile(stmt);
             break;
         case STATEMENT_BODY:
-            analyzeBody(stmt);
+            analyzeBody(stmt->childs[0]);
             break;
         case STATEMENT_READ:
             analyzeRead(stmt);
@@ -246,7 +247,7 @@ void analyzeLexp(ASTNode * lexp){
 }
 
 void analyzeExp(ASTNode * exp){
-    for(ASTNode * term = exp->childs[1]; term; term = term->brother){
+    for(ASTNode * term = exp->childs[0]; term; term = term->brother){
         analyzeTerm(term);
     }
 }
@@ -258,12 +259,13 @@ void analyzeTerm(ASTNode * term){
 }
 
 void analyzeFactor(ASTNode * factor){
-    if(factor->kind == FACTOR_ID){
-        Symbol * sym = lookup(factor);
-        if(!sym) factor->sym = sym;
+    ASTNode * inner = factor->childs[0];
+    if(inner->kind == FACTOR_ID){
+        Symbol * sym = lookup(inner);
+        if(sym) inner->sym = sym;
     }
     if(factor->kind == EXP){
-        analyzeExp(factor);
+        analyzeExp(inner);
     }
 }
 

@@ -1,0 +1,20 @@
+program test;
+const k := 2;
+var x, y, z, i;
+begin
+    read(x, y);
+    z := (x + y) * k - 1;
+    if z <> 13 then
+        write(z + 1)
+    else
+        write(z * 10 / 2);
+    i := 0;
+    while i <= y do
+    begin
+         i := i + 1;
+         z := z + 1
+    end;
+    if z >= 2- then
+        write(z);
+    write(-x / 2 + 0 - 3)
+end

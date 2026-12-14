@@ -9,3 +9,5 @@
 # 忽略
 !CMakeLists.txt
 !default.txt
+!test.txt
+!cover.txt
