@@ -12,9 +12,9 @@ begin
     while i <= y do
     begin
          i := i + 1;
-         z := z + 1
+         z := z + i
     end;
-    if z >= 2- then
+    if z >= 2 then
         write(z);
     write(-x / 2 + 0 - 3)
 end

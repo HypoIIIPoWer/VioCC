@@ -191,7 +191,7 @@ void analyzeAssign(ASTNode * assgin){
     ASTNode * id = assgin->childs[0];
     if(id){
         Symbol * sym = lookup(id);
-        if(sym->type == SYMBOL_CONST){
+        if(sym && sym->type == SYMBOL_CONST){
             printf("trying to assgin to a const %s at %zu %zu", 
                     id->tok.data, id->tok.row, id->tok.col);
         }else{
@@ -213,6 +213,7 @@ void analyzeWhile(ASTNode * whistmt){
 }
 
 void analyzeCall(ASTNode * call){
+    if(!call) return;
     ASTNode * id = call->childs[0];
     Symbol * sym = lookup(id);
     if(sym) id->sym = sym;
@@ -222,6 +223,7 @@ void analyzeCall(ASTNode * call){
 }
 
 void analyzeRead(ASTNode * read){
+    if(!read) return;
     for(ASTNode * id = read->childs[0]; id; id = id->brother){
         Symbol * sym = lookup(id);
         if(!sym) continue;
@@ -236,35 +238,40 @@ void analyzeRead(ASTNode * read){
 }
 
 void analyzeWrite(ASTNode * write){
+    if(!write) return;
     for(ASTNode * exp = write->childs[0]; exp; exp = exp->brother){
         analyzeExp(exp);
     }
 }
 
 void analyzeLexp(ASTNode * lexp){
+    if(!lexp) return;
     if(lexp->childs[0]) analyzeExp(lexp->childs[0]);
     if(lexp->childs[2]) analyzeExp(lexp->childs[2]);
 }
 
 void analyzeExp(ASTNode * exp){
+    if(!exp) return;
     for(ASTNode * term = exp->childs[0]; term; term = term->brother){
         analyzeTerm(term);
     }
 }
 
 void analyzeTerm(ASTNode * term){
+    if(!term) return;
     for(ASTNode * factor = term->childs[0]; factor; factor = factor->brother){
         analyzeFactor(factor);
     }
 }
 
 void analyzeFactor(ASTNode * factor){
+    if(!factor) return;
     ASTNode * inner = factor->childs[0];
     if(inner->kind == FACTOR_ID){
         Symbol * sym = lookup(inner);
         if(sym) inner->sym = sym;
     }
-    if(factor->kind == EXP){
+    else if(inner->kind == EXP){
         analyzeExp(inner);
     }
 }

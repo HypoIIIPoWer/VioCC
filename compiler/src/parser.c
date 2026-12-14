@@ -406,6 +406,7 @@ ASTNode * parseLexp(){
     }else if(checkCurrentToken(TOKEN_ID, NULL) 
         || checkCurrentToken(TOKEN_SYMBOL, "+")
         || checkCurrentToken(TOKEN_SYMBOL, "-")
+        || checkCurrentToken(TOKEN_SYMBOL, "(")
         || checkCurrentToken(TOKEN_INTEGER, NULL)){
         lexp->childs[0] = parseExp();
         lexp->childs[1] = wrapCurrentTerminalNode(LOP); // trust OK?
