@@ -1,0 +1,6 @@
+program t;
+var x, y, z;
+begin
+    read(x, y);
+    write(x + y)
+end

@@ -1,6 +1,6 @@
 #include "genarator.h"
 
-size_t codeLen = 0;
+int codeLen = 0;
 size_t currentLevel = 0;
 
 static void emit(int F, int L, int A){
@@ -44,9 +44,13 @@ bool startGenarator(bool if_print){
 
     emit(INS_INT, 0, countLocals(mainBlock));
 
+    int skipProcIdx = codeLen;
+    emit(INS_JMP, 0, 0);
+
     for(ASTNode *proc = mainBlock->childs[2]; proc; proc = proc->brother)
         genProc(proc);
 
+    code[skipProcIdx].A = codeLen;
     genBody(mainBlock->childs[3]);
     emit(INS_OPR, 0, OPRATE_RETURN);
 

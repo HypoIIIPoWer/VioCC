@@ -38,7 +38,6 @@ typedef enum{
 } INS_OPR_TYPE;
 
 extern instruction code[];
-extern size_t lenofcode;
 
 instruction new_instruction(int F, int L, int A);
 

@@ -17,7 +17,7 @@ struct Symbol{
     char name[32];
     SymbolType type;
     int level;
-    int magic; // addr of var and proc, value of const
+    int magic; // addr of var(offset) and proc(code index), value of const
     int argc;  // number of arguments of procedure, -1 if not a procedure
     Symbol * next;
 };
@@ -27,8 +27,7 @@ extern Symbol * HeavenOfSymbol[];
 extern int currlevel;
 
 Symbol * new_symbol();
-size_t hash(const char * s);
-char addSymbol(const char * name, SymbolType type, int level, int magic, int argc);
+int hash(const char * s);
 void stepOutScope(int * checkoutlist, int n);
 Symbol * findSymbol(const char * name);
 

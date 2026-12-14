@@ -5,7 +5,7 @@
 #include "code.h"
 
 extern size_t currentLevel;
-extern size_t codeLen;
+extern int codeLen;
 
 bool startGenarator(bool if_print);
 void closeGenarator();

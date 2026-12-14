@@ -288,6 +288,7 @@ ASTNode * parseVardecl(){
     vardecl->childs[0] = parseId();
     expect(TOKEN_SYMBOL, ";");
 
+    vardecl->kind = VARDECL;
     return vardecl;
 }
 

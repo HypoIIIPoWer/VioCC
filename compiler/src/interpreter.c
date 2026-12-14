@@ -1,4 +1,5 @@
 #include"interpreter.h"
+#include"arena.h" 
 
 
 //initialize virtual machine
@@ -36,6 +37,7 @@ bool startInterpreter(){
 }
 
 void closeInterpreter(){
+    freeArena();
     printf("interpreter end\n");
 }
 
@@ -178,7 +180,8 @@ void dmJpc(int L, int A){
 
 void dmRed(int L, int A){
     if(is_overflow(mac_T + 1)) return;
-    int temp, addr;
+    int temp;
+    int addr = mac_B;
     scanf("%d", &temp);
     for(int i = 0; i < L; i++){
         addr = mac_stack[addr + 2];

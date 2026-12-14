@@ -10,23 +10,10 @@ Symbol * new_symbol(){
 }
 
 
-size_t hash(const char * s){ //some hacky action but not my creation
+int hash(const char * s){ //some hacky action but not my creation
     size_t h = 5381;
     while(*s) h = h * 33 + (size_t)*s++;
-    return h % HASH_SIZE;
-}
-
-char addSymbol(const char * name, SymbolType type, int level, int magic, int argc){
-    Symbol * sym = new_symbol();
-    strcpy(sym->name, name);
-    sym->type = type;
-    sym->level = level;
-    sym->magic = magic;
-    sym->argc = argc;
-    int houseinheaven = (int)hash(name);
-    sym->next = HeavenOfSymbol[houseinheaven];
-    HeavenOfSymbol[houseinheaven] = sym;
-    return houseinheaven;
+    return (int)(h % HASH_SIZE);
 }
 
 void stepOutScope(int * checkoutlist, int n){
@@ -38,7 +25,8 @@ void stepOutScope(int * checkoutlist, int n){
 }
 
 Symbol * findSymbol(const char * name){
-    int h = (int)hash(name);
+    if(!name) return NULL;
+    int h = hash(name);
     for(Symbol * p = HeavenOfSymbol[h]; p; p = p->next)
         if(strcmp(name, p->name) == 0) return p;
     return NULL;
