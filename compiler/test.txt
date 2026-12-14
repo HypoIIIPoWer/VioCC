@@ -53,7 +53,7 @@ begin
     sum := sum + i;
     i := i + 1
   end;
-  call noop;
+  call noop();
   call swap(x + 1, y * 2);
   begin
     z := max;
@@ -61,6 +61,6 @@ begin
       z := z - 1
     end
   end;
-  call outer;
+  call outer();
   write(x, y, z, sum, i, pi, max)
 end

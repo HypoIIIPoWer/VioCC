@@ -213,9 +213,13 @@ void genProc(ASTNode *proc){
     currentLevel++;
     emit(INS_INT, 0, localCount);
 
+    int skipNestedIdx = codeLen;
+    emit(INS_JMP, 0, 0);
+
     for(ASTNode *nested = block->childs[2]; nested; nested = nested->brother)
         genProc(nested);
 
+    code[skipNestedIdx].A = codeLen;
     genBody(block->childs[3]);
     emit(INS_OPR, 0, OPRATE_RETURN);
     currentLevel--;

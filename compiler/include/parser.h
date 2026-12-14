@@ -83,6 +83,7 @@ ASTNode * parseLop();
 ASTNode * parseAop();
 ASTNode * parseMop();
 ASTNode * parseId();
+ASTNode * parseSingleId();
 ASTNode * parseInteger();
 
 void printASTtree(const ASTNode * node);

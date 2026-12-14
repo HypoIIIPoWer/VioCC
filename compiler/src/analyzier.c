@@ -139,6 +139,7 @@ void analyzeBlock(ASTNode * block, ASTNode * argv){
                     currlevel, -1, // 代码索引待回填
                     localcount(procedures->childs[1])); //直接数出参数数量，仅用于填入
             if(swh.is_reused) continue;// 如果重复声明则报错且跳过
+            procedures->childs[0]->sym = swh.sym;
             checkoutlist[lenoflist] = swh.hash;
             lenoflist++;
             currlevel++;
@@ -175,6 +176,9 @@ void analyzeStatement(ASTNode * stmt){
             break;
         case STATEMENT_BODY:
             analyzeBody(stmt->childs[0]);
+            break;
+        case STATEMENT_CALL:
+            analyzeCall(stmt);
             break;
         case STATEMENT_READ:
             analyzeRead(stmt);
@@ -267,6 +271,7 @@ void analyzeTerm(ASTNode * term){
 void analyzeFactor(ASTNode * factor){
     if(!factor) return;
     ASTNode * inner = factor->childs[0];
+    if(!inner) return;
     if(inner->kind == FACTOR_ID){
         Symbol * sym = lookup(inner);
         if(sym) inner->sym = sym;

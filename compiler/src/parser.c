@@ -305,7 +305,9 @@ ASTNode * parseProc(){
     proc->childs[2] = parseBlock();
     if(checkCurrentToken(TOKEN_SYMBOL, ";")){
         movePeeker();
-        proc->brother = parseProc();
+        if(checkCurrentToken(TOKEN_KEYWORD, "procedure")){
+            proc->brother = parseProc();
+        }
     }
 
     proc->kind = PROC;
@@ -486,7 +488,7 @@ ASTNode * parseTerm(){
 ASTNode * parseFactor(){
     ASTNode * factor = newASTNode();
     if(checkCurrentToken(TOKEN_ID, NULL)){
-        factor->childs[0] = parseId();
+        factor->childs[0] = parseSingleId();
     }else if(checkCurrentToken(TOKEN_INTEGER, NULL)){
         factor->childs[0] = parseInteger();
     }else if(checkCurrentToken(TOKEN_SYMBOL, "(")){
@@ -520,6 +522,19 @@ ASTNode * parseId(){
         id->brother = parseId();
     }
 
+    return id;
+}
+
+//只解析一个id，不处理逗号的多个id
+ASTNode * parseSingleId(){
+    ASTNode * id = newASTNode();
+    if(deserve(TOKEN_ID, NULL)){
+        id->kind = FACTOR_ID;
+        id->tok = peeker[currpeeker];
+        movePeeker();
+    }else{
+        id->kind = WARN;
+    }
     return id;
 }
 

@@ -57,6 +57,15 @@ static bool is_overflow(int temp){
     return false;
 }
 
+static int frameSLtrack(int L){
+    int addr = mac_B;
+    for(int i = 0; i < L; i++){
+        addr = mac_stack[addr + 2];
+    }
+    if(addr != 0) addr += 3;
+    return addr;
+}
+
 void dmLit(int L, int A){
     if(is_overflow(mac_T + 1))  return;
     
@@ -129,19 +138,13 @@ void dmOpr(int L, int A){
 
 void dmLod(int L, int A){   
     if(is_overflow(mac_T + 1))  return;
-    int addr = mac_B;
-    for(int i = 0; i < L; i++){
-        addr = mac_stack[addr + 2];
-    }
+    int addr = frameSLtrack(L);
     mac_stack[++mac_T] = mac_stack[addr + A];
 }
 
 void dmSto(int L, int A){
     if(is_empty(mac_T - 1)) return;
-    int addr = mac_B;
-    for(int i = 0; i < L; i++){
-        addr = mac_stack[addr + 2];
-    }
+    int addr = frameSLtrack(L);
     mac_stack[addr + A] = mac_stack[mac_T--];
 }
 
@@ -181,11 +184,8 @@ void dmJpc(int L, int A){
 void dmRed(int L, int A){
     if(is_overflow(mac_T + 1)) return;
     int temp;
-    int addr = mac_B;
     scanf("%d", &temp);
-    for(int i = 0; i < L; i++){
-        addr = mac_stack[addr + 2];
-    }
+    int addr = frameSLtrack(L);
     mac_stack[addr + A] = temp;
 }
 
